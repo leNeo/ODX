@@ -12,6 +12,10 @@ ExternalProject_Add(${_proj_name}
   GIT_TAG           89fe7218004c82f1db2151a41968544d6b64c4b2
   #--Update/Patch step----------
   UPDATE_COMMAND    ""
+  PATCH_COMMAND
+    ${CMAKE_COMMAND}
+    -DSOURCE_FILE=<SOURCE_DIR>/CMakeLists.txt
+    -P ${CMAKE_CURRENT_LIST_DIR}/Patch-openpointclass-lightgbm.cmake
   #--Configure step-------------
   SOURCE_DIR        ${SB_SOURCE_DIR}/${_proj_name}
   CMAKE_ARGS
