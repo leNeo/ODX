@@ -4,6 +4,7 @@ include(ProcessorCount)
 ProcessorCount(nproc)
 
 set(EXTRA_INCLUDE_DIRS "")
+set(SUITESPARSE_CMAKE_ARGS "")
 if(WIN32)
   set(OpenCV_DIR "${SB_INSTALL_DIR}/x64/vc17/lib")
   set(BUILD_CMD ${CMAKE_COMMAND} --build "${SB_BUILD_DIR}/opensfm" --config "${CMAKE_BUILD_TYPE}")
@@ -14,6 +15,10 @@ else()
   if (APPLE)
     set(OpenCV_DIR "${SB_INSTALL_DIR}")
     set(LASZIP_LIB "${SB_INSTALL_DIR}/lib/liblaszip.dylib")
+    set(SUITESPARSE_CMAKE_ARGS
+      -DSUITESPARSE_INCLUDE_DIR_HINTS=${HOMEBREW_INSTALL_PREFIX}/include/suitesparse
+      -DSUITESPARSE_LIBRARY_DIR_HINTS=${HOMEBREW_INSTALL_PREFIX}/lib
+    )
   else()
     set(OpenCV_DIR "${SB_INSTALL_DIR}/lib/cmake/opencv4")
     set(LASZIP_LIB "${SB_INSTALL_DIR}/lib/liblaszip.so")
@@ -49,6 +54,7 @@ ExternalProject_Add(${_proj_name}
     -Dabsl_DIR=${SB_INSTALL_DIR}/lib/cmake/absl
     -DCMAKE_INSTALL_PREFIX=${SB_INSTALL_DIR}/bin/${_proj_name}/opensfm
     ${WIN32_CMAKE_ARGS}
+    ${SUITESPARSE_CMAKE_ARGS}
     ${APPLE_OPENMP_CMAKE_ARGS}
   BUILD_COMMAND ${BUILD_CMD}
   #--Build step-----------------
