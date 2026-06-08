@@ -47,7 +47,7 @@ ExternalProject_Add(${_proj_name}
     -Dabsl_DIR=${SB_INSTALL_DIR}/lib/cmake/absl
     -DCMAKE_INSTALL_PREFIX=${SB_INSTALL_DIR}/bin/${_proj_name}/opensfm
     ${WIN32_CMAKE_ARGS}
-    ${APPLE_CMAKE_ARGS}
+    ${APPLE_OPENMP_CMAKE_ARGS}
   BUILD_COMMAND ${BUILD_CMD}
   #--Build step-----------------
   BINARY_DIR        ${_SB_BINARY_DIR}
