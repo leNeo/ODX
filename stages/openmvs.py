@@ -6,7 +6,7 @@ from opendm import system
 from opendm import context
 from opendm import point_cloud
 from opendm import types
-from opendm.gpu import has_gpu
+from opendm.gpu import has_gpu, has_metal_gpu
 from opendm.utils import get_depthmap_resolution
 from opendm.osfm import OSFMContext
 from opendm.multispectral import get_primary_band_name
@@ -79,11 +79,15 @@ class ODMOpenMVSStage(types.ODM_Stage):
             ]
 
             gpu_config = []
-            use_gpu = has_gpu(args)
+            use_cuda = has_gpu(args)
+            use_metal = has_metal_gpu(args)
+            use_gpu = use_cuda or use_metal
             if use_gpu:
                 gpu_config.append("--cuda-device -1")
             else:
                 gpu_config.append("--cuda-device -2")
+                if sys.platform == 'darwin':
+                    os.environ["OPENMVS_DISABLE_METAL"] = "1"
 
             extra_config = []
 
@@ -111,6 +115,8 @@ class ODMOpenMVSStage(types.ODM_Stage):
                 if e.errorCode == 1 and use_gpu:
                     log.WARNING("OpenMVS failed with GPU, is your graphics card driver up to date? Falling back to CPU.")
                     gpu_config = ["--cuda-device -2"]
+                    if use_metal:
+                        os.environ["OPENMVS_DISABLE_METAL"] = "1"
                     run_densify()
                 elif (e.errorCode == 137 or e.errorCode == 143 or e.errorCode == 3221226505) and not pc_tile:
                     log.WARNING("OpenMVS ran out of memory, we're going to turn on tiling to see if we can process this.")

@@ -142,11 +142,15 @@ See https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/ins
 
 You can disable GPU acceleration by using `--no-gpu`.
 
-### Apple Silicon / CoreML
+### Apple Silicon / CoreML & Metal
 
-On a native macOS ARM64 build, ODX uses ONNX Runtime's CoreML execution
-provider for sky and background removal models. CoreML can use the Apple GPU
-and Neural Engine, with automatic CPU fallback.
+On a native macOS ARM64 build, ODX uses:
+
+- **Apple Metal** (via `leNeo/openMVS-metal`) to accelerate OpenMVS PatchMatch
+  dense point cloud reconstruction on the Apple Silicon GPU, with automatic CPU
+  fallback;
+- **ONNX Runtime CoreML** for sky and background removal models (Apple GPU and
+  Neural Engine), with a persistent model cache and automatic CPU fallback.
 
 ```sh
 export ODX_COREML_COMPUTE_UNITS=ALL
@@ -157,8 +161,9 @@ Accepted compute-unit values are `ALL`, `CPUAndGPU`,
 `CPUAndNeuralEngine`, and `CPUOnly`. Set `ODX_COREML_PROFILE=1` to enable
 CoreML compute-plan profiling.
 
-OpenMVS dense matching remains CPU-only on macOS. Its current GPU backend is
-CUDA-specific and does not support Metal.
+Passing `--no-gpu` (or setting `ODM_NO_GPU=1`) disables both CoreML and OpenMVS
+Metal acceleration. Set `OPENMVS_DISABLE_METAL=1` to force CPU-only OpenMVS
+dense matching while keeping CoreML enabled.
 
 ### Build Docker Images
 

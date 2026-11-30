@@ -5,8 +5,15 @@ import ctypes
 from functools import lru_cache
 from opendm import log
 
+def _env_flag_enabled(name):
+    value = os.environ.get(name, "").strip().lower()
+    return value not in ("", "0", "false", "no")
+
 def gpu_disabled_by_user_env():
-    return bool(os.environ.get('ODM_NO_GPU'))
+    return _env_flag_enabled('ODM_NO_GPU')
+
+def metal_disabled_by_user_env():
+    return _env_flag_enabled('OPENMVS_DISABLE_METAL')
 
 @lru_cache(maxsize=None)
 def has_popsift_and_can_handle_texsize(width, height):
@@ -81,3 +88,20 @@ def has_gpu(args):
         else:
             log.INFO("No nvidia-smi detected")
             return False
+
+def has_metal_gpu(args):
+    if gpu_disabled_by_user_env():
+        log.INFO("Disabling Metal GPU features (ODM_NO_GPU is set)")
+        return False
+    if getattr(args, 'no_gpu', False):
+        log.INFO("Disabling Metal GPU features (--no-gpu is set)")
+        return False
+    if metal_disabled_by_user_env():
+        log.INFO("Disabling Metal GPU features (OPENMVS_DISABLE_METAL is set)")
+        return False
+
+    if sys.platform == 'darwin' and os.path.exists('/System/Library/Frameworks/Metal.framework'):
+        log.INFO("Apple Metal GPU detected")
+        return True
+
+    return False

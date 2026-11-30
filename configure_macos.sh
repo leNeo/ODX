@@ -41,7 +41,7 @@ ensure_prereqs() {
 installreqs() {
     ensure_prereqs
     
-    brew install cmake python@3.12 tbb eigen gdal boost cgal libomp
+    brew install cmake python@3.12 tbb eigen gdal boost cgal libomp suite-sparse
 
     export OpenMP_ROOT
     OpenMP_ROOT="$(brew --prefix libomp)"

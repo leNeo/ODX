@@ -24,6 +24,7 @@ if __name__ == '__main__':
 
     if args.no_gpu:
         os.environ["ODM_NO_GPU"] = "1"
+        os.environ["OPENMVS_DISABLE_METAL"] = "1"
 
     log.INFO('Initializing ODX %s - %s' % (log.get_version(), system.now()))
 
