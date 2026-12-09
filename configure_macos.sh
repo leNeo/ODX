@@ -41,7 +41,20 @@ ensure_prereqs() {
 installreqs() {
     ensure_prereqs
     
-    brew install cmake python@3.12 tbb eigen gdal boost cgal libomp suite-sparse
+    brew_formulas=(cmake python@3.12 tbb eigen gdal boost cgal libomp suite-sparse)
+    if [[ "${ODX_BREW_CHECK_ONLY:-0}" == "1" ]]; then
+        for formula in "${brew_formulas[@]}"; do
+            if ! brew list --versions "${formula}" >/dev/null 2>&1; then
+                echo "Missing required Homebrew formula: ${formula}" >&2
+                exit 1
+            fi
+        done
+    else
+        HOMEBREW_NO_AUTO_UPDATE=1 \
+        HOMEBREW_NO_INSTALL_UPGRADE=1 \
+        HOMEBREW_NO_INSTALL_CLEANUP=1 \
+            brew install "${brew_formulas[@]}"
+    fi
 
     export OpenMP_ROOT
     OpenMP_ROOT="$(brew --prefix libomp)"
