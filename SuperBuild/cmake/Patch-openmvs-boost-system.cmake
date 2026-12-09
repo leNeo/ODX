@@ -10,10 +10,12 @@ set(new_find
 string(FIND "${contents}" "${old_find}" old_find_position)
 string(FIND "${contents}" "${new_find}" new_find_position)
 
-if(NOT old_find_position EQUAL -1)
-    string(REPLACE "${old_find}" "${new_find}" contents "${contents}")
-elseif(new_find_position EQUAL -1)
-    message(FATAL_ERROR "Could not find the expected Boost declaration in ${openmvs_cmake}")
+if(new_find_position EQUAL -1)
+    if(NOT old_find_position EQUAL -1)
+        string(REPLACE "${old_find}" "${new_find}" contents "${contents}")
+    else()
+        message(FATAL_ERROR "Could not find the expected Boost declaration in ${openmvs_cmake}")
+    endif()
 endif()
 
 set(old_openmp
@@ -27,10 +29,12 @@ set(new_openmp
 string(FIND "${contents}" "${old_openmp}" old_openmp_position)
 string(FIND "${contents}" "${new_openmp}" new_openmp_position)
 
-if(NOT old_openmp_position EQUAL -1)
-    string(REPLACE "${old_openmp}" "${new_openmp}" contents "${contents}")
-elseif(new_openmp_position EQUAL -1)
-    message(FATAL_ERROR "Could not find the expected OpenMP block in ${openmvs_cmake}")
+if(new_openmp_position EQUAL -1)
+    if(NOT old_openmp_position EQUAL -1)
+        string(REPLACE "${old_openmp}" "${new_openmp}" contents "${contents}")
+    else()
+        message(FATAL_ERROR "Could not find the expected OpenMP block in ${openmvs_cmake}")
+    endif()
 endif()
 
 file(WRITE "${openmvs_cmake}" "${contents}")
