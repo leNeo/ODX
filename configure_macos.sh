@@ -8,10 +8,31 @@ if [[ "${uname_s}" != "Darwin" ]]; then
     exit 1
 fi
 
+# Number of non-efficiency cores (Apple Silicon may have several such levels,
+# e.g. M5 Max: 6 "Super" + 12 "Performance" cores and no efficiency cores).
+fast_core_count() {
+    local levels i name count total=0 unnamed=0
+    levels="$(sysctl -n hw.nperflevels 2>/dev/null || echo 0)"
+    for ((i = 0; i < levels; i++)); do
+        name="$(sysctl -n "hw.perflevel${i}.name" 2>/dev/null || true)"
+        count="$(sysctl -n "hw.perflevel${i}.physicalcpu" 2>/dev/null || echo 0)"
+        [[ -n "${name}" ]] || unnamed=1
+        [[ "${name}" == "Efficiency" ]] || total=$((total + count))
+    done
+    if [[ "${unnamed}" -eq 1 ]]; then
+        total="$(sysctl -n hw.perflevel0.physicalcpu 2>/dev/null || echo 0)"
+    fi
+    if [[ "${total}" -gt 0 ]]; then
+        echo "${total}"
+    else
+        sysctl -n hw.physicalcpu 2>/dev/null || sysctl -n hw.ncpu
+    fi
+}
+
 if [[ "${2:-}" =~ ^[0-9]+$ ]] ; then
     processes="${2}"
 else
-    processes=$(sysctl -n hw.perflevel0.physicalcpu 2>/dev/null || sysctl -n hw.ncpu)
+    processes="$(fast_core_count)"
 fi
 
 export CMAKE_BUILD_PARALLEL_LEVEL="${processes}"
