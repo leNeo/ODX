@@ -5,6 +5,7 @@ ProcessorCount(nproc)
 
 set(EXTRA_INCLUDE_DIRS "")
 set(SUITESPARSE_CMAKE_ARGS "")
+set(OPENSFM_RPATH_ARGS "")
 if(WIN32)
   set(OpenCV_DIR "${SB_INSTALL_DIR}/x64/vc17/lib")
   set(BUILD_CMD ${CMAKE_COMMAND} --build "${SB_BUILD_DIR}/opensfm" --config "${CMAKE_BUILD_TYPE}")
@@ -18,6 +19,10 @@ else()
     set(SUITESPARSE_CMAKE_ARGS
       -DSUITESPARSE_INCLUDE_DIR_HINTS=${HOMEBREW_INSTALL_PREFIX}/include/suitesparse
       -DSUITESPARSE_LIBRARY_DIR_HINTS=${HOMEBREW_INSTALL_PREFIX}/lib
+    )
+    set(OPENSFM_RPATH_ARGS
+      "-DCMAKE_INSTALL_RPATH=@loader_path/../../../lib"
+      "-DCMAKE_BUILD_WITH_INSTALL_RPATH=ON"
     )
   else()
     set(OpenCV_DIR "${SB_INSTALL_DIR}/lib/cmake/opencv4")
@@ -55,6 +60,7 @@ ExternalProject_Add(${_proj_name}
     -DCMAKE_INSTALL_PREFIX=${SB_INSTALL_DIR}/bin/${_proj_name}/opensfm
     ${WIN32_CMAKE_ARGS}
     ${SUITESPARSE_CMAKE_ARGS}
+    ${OPENSFM_RPATH_ARGS}
     ${APPLE_OPENMP_CMAKE_ARGS}
   BUILD_COMMAND ${BUILD_CMD}
   #--Build step-----------------
