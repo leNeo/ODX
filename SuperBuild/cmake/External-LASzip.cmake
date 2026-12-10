@@ -11,6 +11,7 @@ ExternalProject_Add(${_proj_name}
   URL               https://github.com/LASzip/LASzip/archive/0069c42307183c49744f1eb170f7032a8cf6a9db.zip
   #--Update/Patch step----------
   UPDATE_COMMAND    ""
+  PATCH_COMMAND     ${CMAKE_COMMAND} -DSRC_DIR=${SB_SOURCE_DIR}/${_proj_name} -P ${CMAKE_CURRENT_LIST_DIR}/Patch-laszip-rpath.cmake
   #--Configure step-------------
   SOURCE_DIR        ${SB_SOURCE_DIR}/${_proj_name}
   CMAKE_ARGS
