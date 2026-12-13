@@ -124,6 +124,23 @@ def _load_lib():
             ]
             lib.odx_metal_remap_u16.restype = ctypes.c_int
 
+            lib.odx_metal_sift_extract.argtypes = [
+                ctypes.POINTER(ctypes.c_uint8),
+                ctypes.c_int,
+                ctypes.c_int,
+                ctypes.c_float,
+                ctypes.c_float,
+                ctypes.c_int,
+                ctypes.c_float,
+                ctypes.c_int,
+                ctypes.c_int,
+                ctypes.c_int,
+                ctypes.POINTER(ctypes.c_float),
+                ctypes.POINTER(ctypes.c_float),
+                ctypes.c_int,
+            ]
+            lib.odx_metal_sift_extract.restype = ctypes.c_int
+
             if lib.odx_metal_available() == 1:
                 _LIB = lib
                 return _LIB
@@ -297,3 +314,71 @@ def remap_bicubic(
     if rc != 0:
         return None
     return dst[:, :, 0] if was_2d else dst
+
+
+def extract_sift(
+    gray: np.ndarray,
+    peak_threshold: float = 0.04,
+    edge_threshold: float = 10.0,
+    octave_layers: int = 3,
+    sigma: float = 1.6,
+    min_features: int = 0,
+    max_features: int = 0,
+    root_sift: bool = True,
+    max_out: int = 65536,
+) -> Optional[Tuple[np.ndarray, np.ndarray]]:
+    """Extract SIFT keypoints and 128-D descriptors on Apple Metal GPU.
+
+    Args:
+        gray: 2D (H, W) or 3D (H, W, 1) uint8 grayscale image.
+        peak_threshold: OpenCV-equivalent contrast threshold (e.g. 0.04 or 0.066).
+        edge_threshold: Principal curvature ratio threshold (default 10.0).
+        octave_layers: Intervals per octave (default 3).
+        sigma: Base Gaussian sigma (default 1.6).
+        min_features: Adaptive threshold reduction target (OpenSfM feature_min_frames).
+        max_features: Optional top-K cap by response (0 = unlimited up to max_out).
+        root_sift: Apply RootSIFT normalization on GPU.
+        max_out: Output buffer capacity.
+
+    Returns:
+        (points, descriptors) where points is (N, 4) float32 (x, y, size, angle_deg)
+        and descriptors is (N, 128) float32, or None if Metal is unavailable.
+    """
+    lib = _load_lib()
+    if lib is None or gray is None:
+        return None
+    if gray.ndim == 3 and gray.shape[2] == 1:
+        img = gray[:, :, 0]
+    elif gray.ndim == 2:
+        img = gray
+    else:
+        return None
+    h, w = img.shape
+    if h < 16 or w < 16:
+        return np.zeros((0, 4), dtype=np.float32), np.zeros((0, 128), dtype=np.float32)
+
+    img_u8 = np.ascontiguousarray(img, dtype=np.uint8)
+    cap = max(int(max_out), int(max_features), 1024)
+    out_pts = np.empty((cap, 4), dtype=np.float32)
+    out_desc = np.empty((cap, 128), dtype=np.float32)
+
+    count = lib.odx_metal_sift_extract(
+        img_u8.ctypes.data_as(ctypes.POINTER(ctypes.c_uint8)),
+        w,
+        h,
+        float(peak_threshold),
+        float(edge_threshold),
+        int(octave_layers),
+        float(sigma),
+        int(min_features),
+        int(max_features),
+        1 if root_sift else 0,
+        out_pts.ctypes.data_as(ctypes.POINTER(ctypes.c_float)),
+        out_desc.ctypes.data_as(ctypes.POINTER(ctypes.c_float)),
+        cap,
+    )
+    if count < 0:
+        return None
+    if count == 0:
+        return np.zeros((0, 4), dtype=np.float32), np.zeros((0, 128), dtype=np.float32)
+    return out_pts[:count].copy(), out_desc[:count].copy()

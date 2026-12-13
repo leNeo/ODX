@@ -276,3 +276,76 @@ def _odx_metal_match_pairs(pairs, data, overriden_config, cameras, exifs, proces
     string(APPEND m_contents "${m_helper}")
     file(WRITE "${matching_py}" "${m_contents}")
 endif()
+
+# --- 3. features.py: Apple Metal SIFT feature extractor ("SIFT_METAL") ---
+set(features_py "${OPENSFM_SOURCE_DIR}/opensfm/features.py")
+file(READ "${features_py}" f_contents)
+
+string(FIND "${f_contents}" "extract_features_sift_metal" f_already_patched)
+if(f_already_patched EQUAL -1)
+    set(f_dispatch_old
+"    if feature_type == \"SIFT\":
+        points, desc = extract_features_sift(image_gray, config, features_count)")
+
+    set(f_dispatch_new
+"    if feature_type == \"SIFT\":
+        points, desc = extract_features_sift(image_gray, config, features_count)
+    elif feature_type == \"SIFT_METAL\":
+        points, desc = extract_features_sift_metal(image_gray, config, features_count)")
+
+    string(FIND "${f_contents}" "${f_dispatch_old}" f_dispatch_pos)
+    if(f_dispatch_pos EQUAL -1)
+        message(FATAL_ERROR "Could not find SIFT dispatch branch in ${features_py}")
+    endif()
+    string(REPLACE "${f_dispatch_old}" "${f_dispatch_new}" f_contents "${f_contents}")
+
+    set(f_helper
+"
+
+def _odx_load_metal_sift():
+    try:
+        from modules import metal as odx_metal
+    except Exception:
+        import os as _os, sys as _sys
+        _odx_root = _os.path.abspath(_os.path.join(_os.path.dirname(__file__), \"..\", \"..\", \"..\", \"..\", \"..\"))
+        if _odx_root not in _sys.path and _os.path.isdir(_os.path.join(_odx_root, \"modules\")):
+            _sys.path.insert(0, _odx_root)
+        try:
+            from modules import metal as odx_metal
+        except Exception:
+            return None
+    return odx_metal if odx_metal.is_available() else None
+
+
+def extract_features_sift_metal(
+    image: NDArray, config: Dict[str, Any], features_count: int
+) -> Tuple[NDArray, NDArray]:
+    \"\"\"Extract SIFT features on Apple Silicon Metal GPU, falling back to CPU OpenCV SIFT.\"\"\"
+    odx_metal = _odx_load_metal_sift()
+    if odx_metal is None:
+        logger.warning(\"SIFT_METAL requested but Metal backend unavailable; falling back to CPU SIFT\")
+        return extract_features_sift(image, config, features_count)
+
+    res = odx_metal.extract_sift(
+        image,
+        peak_threshold=float(config[\"sift_peak_threshold\"]),
+        edge_threshold=float(config[\"sift_edge_threshold\"]),
+        octave_layers=int(config[\"sift_octave_layers\"]),
+        sigma=float(config[\"sift_sigma\"]),
+        min_features=int(features_count),
+        max_features=int(config[\"sift_nfeatures\"]),
+        root_sift=bool(config[\"feature_root\"]),
+    )
+    if res is None:
+        logger.warning(\"SIFT_METAL extraction failed; falling back to CPU SIFT\")
+        return extract_features_sift(image, config, features_count)
+
+    points, desc = res
+    if len(points) == 0:
+        return np.zeros((0, 4), dtype=np.float32), np.zeros((0, 128), dtype=np.float32)
+    return points, desc
+")
+
+    string(APPEND f_contents "${f_helper}")
+    file(WRITE "${features_py}" "${f_contents}")
+endif()

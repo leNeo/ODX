@@ -6,7 +6,7 @@ if(NOT APPLE)
     return()
 endif()
 
-add_library(odx_metal SHARED odx_metal.mm)
+add_library(odx_metal SHARED odx_metal.mm sift_metal.mm)
 set_target_properties(odx_metal PROPERTIES
     CXX_STANDARD 17
     CXX_STANDARD_REQUIRED ON

@@ -9,7 +9,7 @@ from unittest import mock
 
 import numpy as np
 
-from modules.gpu import has_odx_metal_matcher
+from modules.gpu import has_odx_metal_matcher, has_odx_metal_sift
 from modules import metal as odx_metal
 from modules.rollingshutter import (
     RollingShutterDeskewer,
@@ -99,6 +99,14 @@ class TestRollingShutterAndMetal(unittest.TestCase):
              mock.patch("os.path.exists", return_value=True), \
              mock.patch.object(odx_metal, "library_exists", return_value=True):
             self.assertFalse(has_odx_metal_matcher(args_ok))
+            self.assertFalse(has_odx_metal_sift(args_ok))
+
+        with mock.patch.dict(os.environ, {"ODX_DISABLE_METAL_SIFT": "1"}, clear=True), \
+             mock.patch.object(sys, "platform", "darwin"), \
+             mock.patch("os.path.exists", return_value=True), \
+             mock.patch.object(odx_metal, "library_exists", return_value=True):
+            self.assertTrue(has_odx_metal_matcher(args_ok))
+            self.assertFalse(has_odx_metal_sift(args_ok))
 
     def test_metal_live_matching_and_deskew(self):
         if not odx_metal.is_available():
@@ -155,6 +163,33 @@ class TestRollingShutterAndMetal(unittest.TestCase):
         rec_u16 = odx_metal.deskew_rs(rs_u16, sx, sy)
         interior_err16 = np.mean(np.abs(rec_u16[24:-24, 24:-24].astype(np.float32) - (gs * 256.0)[24:-24, 24:-24])) / 256.0
         self.assertLess(interior_err16, 0.3)
+
+        # SIFT_METAL extraction + 90-deg rotation invariance & subpixel alignment check
+        h_s, w_s = 320, 320
+        ys, xs = np.mgrid[0:h_s, 0:w_s].astype(np.float32)
+        tex = np.zeros((h_s, w_s), dtype=np.float32)
+        for bx, by, r, amp in [
+            (60, 70, 5.0, 120.0), (140, 80, 7.0, -110.0), (230, 90, 6.0, 115.0),
+            (80, 170, 8.0, -120.0), (170, 160, 5.5, 125.0), (250, 210, 7.5, -115.0),
+            (95, 250, 6.5, 110.0), (195, 255, 5.0, -105.0), (120, 125, 4.5, 100.0),
+        ]:
+            tex += amp * np.exp(-((xs - bx) ** 2 + (ys - by) ** 2) / (2.0 * r * r))
+        tex += 30.0 * np.sin(xs * 0.13) * np.cos(ys * 0.17)
+        im_s = np.clip(128.0 + tex, 0, 255).astype(np.uint8)
+        pts1, desc1 = odx_metal.extract_sift(im_s, peak_threshold=0.04, min_features=10, root_sift=True)
+        self.assertGreater(len(pts1), 10)
+        self.assertEqual(pts1.shape[1], 4)
+        self.assertEqual(desc1.shape[1], 128)
+        self.assertTrue(np.allclose(np.linalg.norm(desc1, axis=1), 1.0, atol=1e-2))
+
+        im_rot = np.ascontiguousarray(np.rot90(im_s, 1))
+        pts2, desc2 = odx_metal.extract_sift(im_rot, peak_threshold=0.04, min_features=10, root_sift=True)
+        m_rot = odx_metal.match_l2(desc1, desc2, lowes_ratio=0.8, symmetric=True)
+        self.assertGreater(len(m_rot), 8)
+        p1 = pts1[[a for a, _ in m_rot], :2]
+        p2 = pts2[[b for _, b in m_rot], :2]
+        err_rot = np.hypot(p2[:, 0] - p1[:, 1], p2[:, 1] - ((w_s - 1) - p1[:, 0]))
+        self.assertLess(float(np.median(err_rot)), 0.35)
 
 
 if __name__ == "__main__":

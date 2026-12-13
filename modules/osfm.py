@@ -22,7 +22,7 @@ from opensfm.dataset import DataSet
 from opensfm.types import Reconstruction
 from opensfm import report
 from modules.multispectral import get_photos_by_band
-from modules.gpu import has_gpu, has_odx_metal_matcher
+from modules.gpu import has_gpu, has_odx_metal_matcher, has_odx_metal_sift
 from opensfm import multiview, exif
 
 
@@ -307,10 +307,15 @@ class OSFMContext:
                     log.WARNING("Using BOW matching, will use HAHOG feature type, not SIFT")
                     feature_type = "HAHOG"
             
+            if feature_type == "SIFT" and has_odx_metal_sift(args):
+                log.INFO("Using Apple Metal GPU for extracting SIFT features (SIFT_METAL)")
+                feature_type = "SIFT_METAL"
+                self.gpu_sift_feature_extraction = True
+
             osfm_matcher = osfm_matchers[matcher_type]
             if (
                 osfm_matcher in ("FLANN", "BRUTEFORCE")
-                and feature_type in ("SIFT", "HAHOG")
+                and feature_type in ("SIFT", "SIFT_METAL", "HAHOG")
                 and has_odx_metal_matcher(args)
             ):
                 log.INFO("Using Apple Metal GPU exact L2 matcher for OpenSfM")

@@ -105,3 +105,11 @@ def has_odx_metal_matcher(args):
         return odx_metal.library_exists()
     except Exception:
         return False
+
+
+def has_odx_metal_sift(args):
+    """Return True when Apple Metal SIFT extraction (SIFT_METAL) is available (fork-safe)."""
+    if _env_flag_enabled('ODX_DISABLE_METAL_SIFT'):
+        log.INFO("Disabling ODX Metal SIFT extractor (ODX_DISABLE_METAL_SIFT is set)")
+        return False
+    return has_odx_metal_matcher(args)
