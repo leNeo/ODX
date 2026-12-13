@@ -389,16 +389,16 @@ class ODM_Photo:
 
                     # DJI GPS tags
                     self.set_attr_from_xmp_tag('longitude', xtags, [
+                        '@drone-dji:GpsLongitude',
+                        'drone-dji:GpsLongitude',
                         '@drone-dji:Longitude',
                         'drone-dji:Longitude',
-                        '@drone-dji:GpsLongitude',
-                        'drone-dji:GpsLongitude'
                     ], float)
                     self.set_attr_from_xmp_tag('latitude', xtags, [
+                        '@drone-dji:GpsLatitude',
+                        'drone-dji:GpsLatitude',
                         '@drone-dji:Latitude',
                         'drone-dji:Latitude',
-                        '@drone-dji:GpsLatitude',
-                        'drone-dji:GpsLatitude'
                     ], float)
                     self.set_attr_from_xmp_tag('altitude', xtags, [
                         '@drone-dji:AbsoluteAltitude',
@@ -429,7 +429,7 @@ class ODM_Photo:
                             'GPSZAccuracy'
                         ], float)
                     
-                    # DJI Speed tags
+                    # DJI Speed tags (FlightXSpeed=North, FlightYSpeed=East, FlightZSpeed=Down in NED)
                     if ('@drone-dji:FlightXSpeed' in xtags or 'drone-dji:FlightXSpeed' in xtags) and \
                        ('@drone-dji:FlightYSpeed' in xtags or 'drone-dji:FlightYSpeed' in xtags) and \
                        ('@drone-dji:FlightZSpeed' in xtags or 'drone-dji:FlightZSpeed' in xtags):
@@ -445,6 +445,9 @@ class ODM_Photo:
                             '@drone-dji:FlightZSpeed',
                             'drone-dji:FlightZSpeed'
                         ], float)
+                        if self.speed_z is not None:
+                            # Convert NED Down -> OpenSfM topocentric ENU Up
+                            self.speed_z = -self.speed_z
 
                     # DJI MS
                     if self.black_level is None and 'Camera:BlackCurrent' in xtags:
@@ -598,9 +601,16 @@ class ODM_Photo:
     
     # From https://github.com/mapillary/OpenSfM/blob/master/opensfm/exif.py
     def get_xmp(self, file):
-        img_bytes = file.read()
+        # Fast path: XMP packets in DJI DNG/JPEG files live in the header; avoid reading 50MB RAWs
+        img_bytes = file.read(512 * 1024)
         xmp_start = img_bytes.find(b'<x:xmpmeta')
-        xmp_end = img_bytes.find(b'</x:xmpmeta')
+        xmp_end = img_bytes.find(b'</x:xmpmeta', max(0, xmp_start))
+        if xmp_start == -1 or xmp_end == -1 or xmp_start >= xmp_end:
+            rest = file.read()
+            if rest:
+                img_bytes = img_bytes + rest
+                xmp_start = img_bytes.find(b'<x:xmpmeta')
+                xmp_end = img_bytes.find(b'</x:xmpmeta', max(0, xmp_start))
 
         if xmp_start < xmp_end:
             xmp_str = img_bytes[xmp_start:xmp_end + 12].decode('utf8')

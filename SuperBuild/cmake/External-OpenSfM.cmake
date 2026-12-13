@@ -45,6 +45,10 @@ ExternalProject_Add(${_proj_name}
     ${CMAKE_COMMAND}
     -DOPENSFM_SOURCE_DIR=<SOURCE_DIR>
     -P ${CMAKE_CURRENT_LIST_DIR}/Patch-opensfm-miniglog.cmake
+    COMMAND
+    ${CMAKE_COMMAND}
+    -DOPENSFM_SOURCE_DIR=<SOURCE_DIR>
+    -P ${CMAKE_CURRENT_LIST_DIR}/Patch-opensfm-apple-metal.cmake
   #--Configure step-------------
   SOURCE_DIR        ${SB_INSTALL_DIR}/bin/${_proj_name}
   CONFIGURE_COMMAND ${CMAKE_COMMAND} <SOURCE_DIR>/${_proj_name}/src

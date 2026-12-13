@@ -1,6 +1,11 @@
 set(_proj_name ceres)
 set(_SB_BINARY_DIR "${SB_BINARY_DIR}/${_proj_name}")
 
+set(CERES_APPLE_ARGS "")
+if(APPLE)
+  set(CERES_APPLE_ARGS -DACCELERATESPARSE=ON)
+endif()
+
 ExternalProject_Add(${_proj_name}
   DEPENDS           gflags eigen34
   PREFIX            ${_SB_BINARY_DIR}
@@ -23,6 +28,7 @@ ExternalProject_Add(${_proj_name}
     -DMINIGLOG_MAX_LOG_LEVEL=-100
     -DEigen3_DIR=${SB_INSTALL_DIR}/share/eigen3/cmake
     -DCMAKE_INSTALL_PREFIX:PATH=${SB_INSTALL_DIR}
+    ${CERES_APPLE_ARGS}
     ${WIN32_CMAKE_ARGS}
     ${APPLE_CMAKE_ARGS}
   #--Build step-----------------

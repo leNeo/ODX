@@ -15,7 +15,9 @@ from modules.osfm import OSFMContext
 from modules import multispectral
 from modules import thermal
 from modules import nvm
+from modules.gpu import has_metal_gpu
 from modules.photo import find_largest_photo
+from modules.rollingshutter import RollingShutterDeskewer
 
 from opensfm.undistort import add_image_format_extension
 
@@ -143,6 +145,14 @@ class ODMOpenSfMStage(types.ODM_Stage):
             else:
                 log.WARNING("Cannot align %s, no alignment matrix could be computed. Band alignment quality might be affected." % (shot_id))
                 return image
+
+        if args.rolling_shutter:
+            rs_deskewer = RollingShutterDeskewer(
+                octx.opensfm_project_path,
+                use_metal=has_metal_gpu(args),
+            )
+            if rs_deskewer.shifts:
+                undistort_pipeline.append(rs_deskewer)
 
         if reconstruction.multi_camera:
             largest_photo = find_largest_photo([p for p in photos])

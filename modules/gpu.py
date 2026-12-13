@@ -91,3 +91,17 @@ def has_metal_gpu(args):
         return True
 
     return False
+
+
+def has_odx_metal_matcher(args):
+    """Return True when Apple Metal GPU and libodx_metal.dylib are available (fork-safe)."""
+    if not has_metal_gpu(args):
+        return False
+    if _env_flag_enabled('ODX_DISABLE_METAL'):
+        log.INFO("Disabling ODX Metal OpenSfM matcher (ODX_DISABLE_METAL is set)")
+        return False
+    try:
+        from modules import metal as odx_metal
+        return odx_metal.library_exists()
+    except Exception:
+        return False

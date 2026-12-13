@@ -297,3 +297,14 @@ externalproject_add(draco
                       ${WIN32_CMAKE_ARGS}
                       ${APPLE_CMAKE_ARGS}
 )
+
+if (APPLE)
+    externalproject_add(odx_metal
+        PREFIX            ${SB_BINARY_DIR}/odx_metal
+        SOURCE_DIR        ${SB_ROOT_DIR}/../modules/metal
+        DOWNLOAD_COMMAND  ""
+        UPDATE_COMMAND    ""
+        CMAKE_ARGS        -DCMAKE_INSTALL_PREFIX:PATH=${SB_INSTALL_DIR}
+                          ${APPLE_CMAKE_ARGS}
+    )
+endif()
