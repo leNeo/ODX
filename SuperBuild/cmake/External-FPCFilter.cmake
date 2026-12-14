@@ -8,7 +8,7 @@ ExternalProject_Add(${_proj_name}
   #--Download step--------------
   DOWNLOAD_DIR      ${SB_DOWNLOAD_DIR}
   GIT_REPOSITORY    https://github.com/WebODM/FPCFilter
-  GIT_TAG           bbac1be23832a51a5d23a4f896a4ef43b55eb306
+  GIT_TAG           5c188e12b051b1c4d35bf03a3b99c7186722b0bc
   #--Update/Patch step----------
   UPDATE_COMMAND    ""
   #--Configure step-------------

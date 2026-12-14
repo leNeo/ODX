@@ -2,9 +2,11 @@
 
 ![CPU Build](https://img.shields.io/github/actions/workflow/status/WebODM/ODX/publish-docker.yml?branch=master&label=docker%20CPU) ![GPU Build](https://img.shields.io/github/actions/workflow/status/WebODM/ODX/publish-docker-gpu.yml?branch=master&label=docker%20GPU) ![Windows Build](https://img.shields.io/github/actions/workflow/status/WebODM/ODX/publish-windows.yml?branch=master&label=windows) ![Version](https://img.shields.io/github/v/release/WebODM/ODX) ![License](https://img.shields.io/github/license/WebODM/ODX) ![Contributors](https://img.shields.io/github/contributors/WebODM/ODX) ![Updated](https://img.shields.io/github/last-commit/WebODM/ODX)
 
-> **📢 Now with NVIDIA GeForce RTX 50 Series support, checkpoints support and tons of improvements!** [Read the announcement](https://webodm.org/blog/announcement/)
+> **📢 Now with OpenSfM 1.0 support, GPU based feature matching, NVIDIA GeForce RTX 50 Series support, checkpoints support and tons of improvements!** Read the [ODM migration guide](https://docs.webodm.org/tutorials/opendronemap-migration-guide/#odm)
 
-A free and open source photogrammetry engine for processing aerial and ground imagery. ODX turns images into:
+> **If you like ODX, take a second and ⭐ the project 🙏**
+
+Your free and open source photogrammetry engine for processing aerial and ground imagery. ODX turns images into:
 
 * Classified Point Clouds
 * 3D Textured Models
@@ -221,11 +223,19 @@ The dev environment makes use of `webodm/nodeodx` by default. You may want to ru
 
 In order to make a clean build, remove `~/.odm-dev-home` and `ODX/.setupdevenv`.
 
+## Code signing policy
+
+Free code signing on Windows provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org/).
+
+* Approvers, committers and reviewers: https://github.com/orgs/WebODM/people
+
+This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
+
 ## Credits
 
 ODX makes use of other awesome open source projects to perform its tasks. Among them we'd like to highlight:
 
- - [OpenSfM](https://github.com/WebODM/OpenSfM)
+ - [OpenSfM](https://github.com/OpenSfM/OpenSfM)
  - [OpenMVS](https://github.com/cdcseacave/openMVS/)
  - [PDAL](https://github.com/PDAL/PDAL)
  - [Entwine](https://entwine.io/)

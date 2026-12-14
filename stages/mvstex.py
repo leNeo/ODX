@@ -1,13 +1,13 @@
-import os, shutil
+import os, shutil, sys
 
-from opendm import log
-from opendm import io
-from opendm import system
-from opendm import context
-from opendm import types
-from opendm.multispectral import get_primary_band_name
-from opendm.photo import find_largest_photo_dim
-from opendm.objpacker import obj_pack
+from modules import log
+from modules import io
+from modules import system
+from modules import context
+from modules import types
+from modules.multispectral import get_primary_band_name
+from modules.photo import find_largest_photo_dim
+from modules.objpacker import obj_pack
 
 class ODMMvsTexStage(types.ODM_Stage):
     def process(self, args, outputs):
@@ -63,6 +63,10 @@ class ODMMvsTexStage(types.ODM_Stage):
         
         progress_per_run = 100.0 / len(nonloc.runs)
         progress = 0.0
+
+        env_vars = {}
+        if sys.platform == 'win32':
+            env_vars['MIMALLOC_PURGE_DECOMMITS'] = '0'
 
         for r in nonloc.runs:
             if not io.dir_exists(r['out_dir']):
@@ -125,7 +129,7 @@ class ODMMvsTexStage(types.ODM_Stage):
                         '{nadirMode} '
                         '{labelingFile} '
                         '{numThreads} '
-                        '{maxTextureSize} '.format(**kwargs))
+                        '{maxTextureSize} '.format(**kwargs), env_vars=env_vars)
 
                 if r['primary'] and (not r['nadir'] or args.skip_3dmodel):
                     # Single material?

@@ -142,8 +142,9 @@ set(ODM_Ceres_Version 2.0.0)
 option(ODM_BUILD_Ceres "Force to build Ceres library" OFF)
 SETUP_EXTERNAL_PROJECT(Ceres ${ODM_Ceres_Version} ${ODM_BUILD_Ceres})
 
-set(custom_libs OpenSfM
-				LASzip
+set(custom_libs Abseil
+                LASzip
+                OpenSfM
 				PDAL
 				PDALPython
 				Untwine
@@ -246,7 +247,7 @@ externalproject_add(lastools
 externalproject_add(draco
     GIT_REPOSITORY    https://github.com/pierotofy/draco
     GIT_SHALLOW       ON
-    GIT_TAG           396
+    GIT_TAG           383
     PREFIX            ${SB_BINARY_DIR}/draco
     SOURCE_DIR        ${SB_SOURCE_DIR}/draco
     CMAKE_ARGS        -DDRACO_TRANSCODER_SUPPORTED=ON 

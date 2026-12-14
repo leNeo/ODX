@@ -3,19 +3,19 @@ import os
 import shutil
 import glob
 
-from opendm import log
-from opendm import io
-from opendm import system
-from opendm import context
-from opendm import gsd
-from opendm import point_cloud
-from opendm import types
-from opendm.utils import get_depthmap_resolution
-from opendm.osfm import OSFMContext
-from opendm import multispectral
-from opendm import thermal
-from opendm import nvm
-from opendm.photo import find_largest_photo
+from modules import log
+from modules import io
+from modules import system
+from modules import context
+from modules import gsd
+from modules import point_cloud
+from modules import types
+from modules.utils import get_depthmap_resolution
+from modules.osfm import OSFMContext
+from modules import multispectral
+from modules import thermal
+from modules import nvm
+from modules.photo import find_largest_photo
 
 from opensfm.undistort import add_image_format_extension
 
@@ -29,13 +29,13 @@ class ODMOpenSfMStage(types.ODM_Stage):
             raise system.ExitException('Not enough photos in photos array to start OpenSfM')
 
         octx = OSFMContext(tree.opensfm)
-        octx.setup(args, tree.dataset_raw, reconstruction=reconstruction, rerun=self.rerun())
+        octx.setup(args, tree.dataset_raw, photos, reconstruction=reconstruction, rerun=self.rerun())
         octx.photos_to_metadata(photos, args.rolling_shutter, args.rolling_shutter_readout, args.gps_accuracy, self.rerun())
         self.update_progress(20)
         octx.feature_matching(self.rerun())
         self.update_progress(30)
         octx.create_tracks(self.rerun())
-        octx.reconstruct(args.rolling_shutter, reconstruction.is_georeferenced() and (not args.sfm_no_partial), self.rerun())
+        octx.reconstruct(args.sfm_algorithm, args.rolling_shutter, reconstruction.is_georeferenced() and (not args.sfm_no_partial), self.rerun())
         octx.extract_cameras(tree.path("cameras.json"), self.rerun())
         self.update_progress(70)
 
@@ -81,15 +81,22 @@ class ODMOpenSfMStage(types.ODM_Stage):
 
         updated_config_flag_file = octx.path('updated_config.txt')
 
+        divider = 1
+        if args.camera_lens in ["equirectangular", "spherical"]:
+            divider = 4
+
         # Make sure it's capped by the depthmap-resolution arg,
         # since the undistorted images are used for MVS
         outputs['undist_image_max_size'] = max(
-            gsd.image_max_size(photos, args.orthophoto_resolution, tree.opensfm_reconstruction, ignore_gsd=args.ignore_gsd, has_gcp=reconstruction.has_gcp()),
+            gsd.image_max_size(photos, args.orthophoto_resolution, tree.opensfm_reconstruction, ignore_gsd=args.ignore_gsd, has_gcp=reconstruction.has_gcp()) // divider,
             get_depthmap_resolution(args, photos)
         )
 
         if not io.file_exists(updated_config_flag_file) or self.rerun():
-            octx.update_config({'undistorted_image_max_size': outputs['undist_image_max_size']})
+            octx.update_config({
+                'undistorted_image_max_size': outputs['undist_image_max_size'],
+                'depthmap_resolution': outputs['undist_image_max_size'],
+            })
             octx.touch(updated_config_flag_file)
 
         # Undistorted images will be used for texturing / MVS

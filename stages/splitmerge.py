@@ -1,22 +1,22 @@
 import os
 import shutil
-from opendm import log
-from opendm.osfm import OSFMContext, get_submodel_argv, get_submodel_paths, get_all_submodel_paths
-from opendm import types
-from opendm import io
-from opendm import system
-from opendm import orthophoto
-from opendm.dem import utils
-from opendm.dem.merge import euclidean_merge_dems
+from modules import log
+from modules.osfm import OSFMContext, get_submodel_argv, get_submodel_paths, get_all_submodel_paths
+from modules import types
+from modules import io
+from modules import system
+from modules import orthophoto
+from modules.dem import utils
+from modules.dem.merge import euclidean_merge_dems
 from opensfm.large import metadataset
-from opendm.cropper import Cropper
-from opendm.remote import LocalRemoteExecutor
-from opendm.shots import merge_geojson_shots, merge_cameras
-from opendm import point_cloud
-from opendm.utils import double_quote, add_raster_meta_tags
-from opendm.tiles.tiler import generate_dem_tiles
-from opendm.cogeo import convert_to_cogeo
-from opendm import multispectral
+from modules.cropper import Cropper
+from modules.remote import LocalRemoteExecutor
+from modules.shots import merge_geojson_shots, merge_cameras
+from modules import point_cloud
+from modules.utils import double_quote, add_raster_meta_tags
+from modules.tiles.tiler import generate_dem_tiles
+from modules.cogeo import convert_to_cogeo
+from modules import multispectral
 
 class ODMSplitStage(types.ODM_Stage):
     def process(self, args, outputs):
@@ -62,7 +62,7 @@ class ODMSplitStage(types.ODM_Stage):
                     "submodel_overlap: %s" % args.split_overlap,
                 ]
 
-                octx.setup(args, tree.dataset_raw, reconstruction=reconstruction, append_config=config, rerun=self.rerun())
+                octx.setup(args, tree.dataset_raw, photos, reconstruction=reconstruction, append_config=config, rerun=self.rerun())
                 octx.photos_to_metadata(photos, args.rolling_shutter, args.rolling_shutter_readout, args.gps_accuracy, self.rerun())
 
                 self.update_progress(5)
@@ -129,9 +129,9 @@ class ODMSplitStage(types.ODM_Stage):
                         log.INFO("Reconstructing %s" % sp)
                         local_sp_octx = OSFMContext(sp)
                         local_sp_octx.create_tracks(self.rerun())
-                        local_sp_octx.reconstruct(args.rolling_shutter, not args.sfm_no_partial, self.rerun())
+                        local_sp_octx.reconstruct(args.sfm_algorithm, args.rolling_shutter, not args.sfm_no_partial, self.rerun())
                 else:
-                    lre = LocalRemoteExecutor(args.sm_cluster, args.rolling_shutter, self.rerun())
+                    lre = LocalRemoteExecutor(args.sm_cluster, args.sfm_algorithm, args.rolling_shutter, self.rerun())
                     lre.set_projects([os.path.abspath(os.path.join(p, "..")) for p in submodel_paths])
                     lre.run_reconstruction()
 
@@ -262,7 +262,7 @@ class ODMMergeStage(types.ODM_Stage):
                             os.remove(tree.odm_orthophoto_tif)
 
                         orthophoto_vars = orthophoto.get_orthophoto_vars(args)
-                        orthophoto.merge(all_orthos_and_ortho_cuts, tree.odm_orthophoto_tif, orthophoto_vars)
+                        orthophoto.merge(all_orthos_and_ortho_cuts, tree.odm_orthophoto_tif, orthophoto_vars, max_workers=args.max_concurrency)
                         orthophoto.post_orthophoto_steps(args, merged_bounds_file, tree.odm_orthophoto_tif, tree.orthophoto_tiles, args.orthophoto_resolution,
                             reconstruction, tree, False)
                     elif len(all_orthos_and_ortho_cuts) == 1:
@@ -309,7 +309,7 @@ class ODMMergeStage(types.ODM_Stage):
                         add_raster_meta_tags(dem_file, reconstruction, tree, embed_gcp_meta=False)
 
                         if args.cog:
-                            convert_to_cogeo(dem_file, max_workers=args.max_concurrency)
+                            convert_to_cogeo(dem_file, max_workers=args.max_concurrency, deflate_predictor=3)
                     else:
                         log.WARNING("Cannot merge %s, %s was not created" % (human_name, dem_file))
                 
