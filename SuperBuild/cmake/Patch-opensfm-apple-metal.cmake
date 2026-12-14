@@ -251,7 +251,7 @@ def _odx_metal_match_pairs(pairs, data, overriden_config, cameras, exifs, proces
     # Phase 2: Parallel RANSAC verification in threads (no fork after Metal init)
     def _verify(item):
         im1, im2, camera1, camera2, p1, p2, m_arr = item
-        rmatches = _match_robust_impl(im1, im2, p1, p2, m_arr, camera1, camera2, data, overriden_config)
+        rmatches = _match_robust_impl(p1, p2, m_arr, camera1, camera2, overriden_config)
         m1 = feature_loader.instance.load_mask(data, im1)
         m2 = feature_loader.instance.load_mask(data, im2)
         if m1 is not None and m2 is not None:
@@ -275,6 +275,15 @@ def _odx_metal_match_pairs(pairs, data, overriden_config, cameras, exifs, proces
 
     string(APPEND m_contents "${m_helper}")
     file(WRITE "${matching_py}" "${m_contents}")
+else()
+    # Upgrade installs already carrying the first Metal matcher patch.
+    string(REPLACE
+        "_match_robust_impl(im1, im2, p1, p2, m_arr, camera1, camera2, data, overriden_config)"
+        "_match_robust_impl(p1, p2, m_arr, camera1, camera2, overriden_config)"
+        m_updated "${m_contents}")
+    if(NOT "${m_updated}" STREQUAL "${m_contents}")
+        file(WRITE "${matching_py}" "${m_updated}")
+    endif()
 endif()
 
 # --- 3. features.py: Apple Metal SIFT feature extractor ("SIFT_METAL") ---

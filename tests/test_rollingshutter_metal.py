@@ -108,6 +108,13 @@ class TestRollingShutterAndMetal(unittest.TestCase):
             self.assertTrue(has_odx_metal_matcher(args_ok))
             self.assertFalse(has_odx_metal_sift(args_ok))
 
+        with mock.patch.dict(os.environ, {"ODX_DISABLE_METAL_MATCHER": "1"}, clear=True), \
+             mock.patch.object(sys, "platform", "darwin"), \
+             mock.patch("os.path.exists", return_value=True), \
+             mock.patch.object(odx_metal, "library_exists", return_value=True):
+            self.assertFalse(has_odx_metal_matcher(args_ok))
+            self.assertTrue(has_odx_metal_sift(args_ok))
+
     def test_metal_live_matching_and_deskew(self):
         if not odx_metal.is_available():
             self.skipTest("Apple Metal library not available in this environment")

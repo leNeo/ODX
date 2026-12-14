@@ -315,7 +315,7 @@ class OSFMContext:
             osfm_matcher = osfm_matchers[matcher_type]
             if (
                 osfm_matcher in ("FLANN", "BRUTEFORCE")
-                and feature_type in ("SIFT", "SIFT_METAL", "HAHOG")
+                and feature_type in ("SIFT", "SIFT_METAL", "DSPSIFT", "HAHOG")
                 and has_odx_metal_matcher(args)
             ):
                 log.INFO("Using Apple Metal GPU exact L2 matcher for OpenSfM")

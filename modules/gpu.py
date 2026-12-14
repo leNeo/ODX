@@ -93,12 +93,12 @@ def has_metal_gpu(args):
     return False
 
 
-def has_odx_metal_matcher(args):
-    """Return True when Apple Metal GPU and libodx_metal.dylib are available (fork-safe)."""
+def _has_odx_metal_backend(args):
+    """Check for the ODX Metal library without initializing the GPU."""
     if not has_metal_gpu(args):
         return False
     if _env_flag_enabled('ODX_DISABLE_METAL'):
-        log.INFO("Disabling ODX Metal OpenSfM matcher (ODX_DISABLE_METAL is set)")
+        log.INFO("Disabling ODX Metal OpenSfM features (ODX_DISABLE_METAL is set)")
         return False
     try:
         from modules import metal as odx_metal
@@ -107,9 +107,17 @@ def has_odx_metal_matcher(args):
         return False
 
 
+def has_odx_metal_matcher(args):
+    """Return whether OpenSfM may use the ODX Metal matcher."""
+    if _env_flag_enabled('ODX_DISABLE_METAL_MATCHER'):
+        log.INFO("Disabling ODX Metal OpenSfM matcher (ODX_DISABLE_METAL_MATCHER is set)")
+        return False
+    return _has_odx_metal_backend(args)
+
+
 def has_odx_metal_sift(args):
     """Return True when Apple Metal SIFT extraction (SIFT_METAL) is available (fork-safe)."""
     if _env_flag_enabled('ODX_DISABLE_METAL_SIFT'):
         log.INFO("Disabling ODX Metal SIFT extractor (ODX_DISABLE_METAL_SIFT is set)")
         return False
-    return has_odx_metal_matcher(args)
+    return _has_odx_metal_backend(args)
